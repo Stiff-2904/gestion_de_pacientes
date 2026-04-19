@@ -35,3 +35,7 @@ typing_extensions==4.15.0
 tzdata==2026.1
 uritemplate==4.2.0
 urllib3==2.6.3
+google-auth==2.38.0
+google-auth-oauthlib==1.2.1
+google-auth-httplib2==0.2.0
+gunicorn==22.0.0
