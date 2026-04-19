@@ -10,6 +10,7 @@ ENV/
 
 # Django
 db.sqlite3
+<<<<<<< HEAD
 db.sqlite3-journal
 media/
 staticfiles/
@@ -30,3 +31,7 @@ Thumbs.db
 
 # Logs
 *.log
+=======
+*.egg-info/
+.env
+>>>>>>> main
