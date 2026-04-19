@@ -25,6 +25,7 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 from radiografias.core.database import Base
 from radiografias.models.paciente import Paciente
+from radiografias.models.usuario import Usuario
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
