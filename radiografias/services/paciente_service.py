@@ -4,6 +4,11 @@ from radiografias.repositories.paciente_repository import paciente_repository
 from radiografias.schemas.paciente import PacienteCreate, PacienteUpdate
 from rest_framework.exceptions import ValidationError, NotFound
 from typing import Optional
+from django.utils import timezone
+from django.conf import settings
+from cloudinary.utils import cloudinary_url
+import jwt
+from datetime import timedelta
 import cloudinary.uploader
 
 class PacienteService:
@@ -86,5 +91,36 @@ class PacienteService:
         paciente = self.obtener_paciente(db, paciente_id)
         paciente_repository.delete(db, paciente)
         return {"mensaje": "Paciente eliminado correctamente"}
+
+    def obtener_imagen_segura(self, db: Session, paciente_id: int, user_id: str):
+        paciente = self.obtener_paciente(db, paciente_id)
+        if not paciente.imagen_url:
+            raise ValidationError("El paciente no tiene radiografía asociada")
+
+        public_id = paciente.imagen_url.split("/upload/")[-1].split(".")[0]
+
+        now = timezone.now()
+        cutoff = now.replace(hour=23, minute=59, second=0, microsecond=0)
+
+        if now < cutoff:
+            return {"url": paciente.imagen_url, "requires_signature": False}
+
+        expiry_mins = getattr(settings, "SIGNED_URL_EXPIRY_MINUTES", 10)
+        expires_at = now + timedelta(minutes=expiry_mins)
+        expires_ts = int(expires_at.timestamp())
+
+        signed_url, _ = cloudinary_url(public_id, sign_url=True, expires_at=expires_ts, secure=True)
+
+        user_token = jwt.encode(
+            {"user_id": user_id, "public_id": public_id, "exp": expires_ts},
+            settings.SECRET_KEY,
+            algorithm="HS256"
+        )
+
+        return {
+            "url": f"{signed_url}&user_token={user_token}",
+            "expires_at": expires_at.isoformat(),
+            "requires_signature": True
+        }
 
 paciente_service = PacienteService()

@@ -140,6 +140,10 @@ def eliminar_paciente(request, paciente_id):
     finally:
         db.close()
 
+@router.get("/pacientes/{id}/imagen-segura")
+def obtener_imagen_segura(request, id: int, user = get_current_user):
+    return paciente_service.obtener_imagen_segura(request.db, id, user.id)
+
 urlpatterns = [
     path('pacientes/', listar_pacientes),
     path('pacientes/crear/', crear_paciente),

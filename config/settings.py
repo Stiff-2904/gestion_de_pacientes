@@ -2,11 +2,18 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
+SIGNED_URL_EXPIRY_MINUTES = int(os.getenv("SIGNED_URL_EXPIRY_MINUTES", "10"))
+
+DAILY_CUTOFF_HOUR = 23
+DAILY_CUTOFF_MINUTE = 59
+
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'clave-temporal-desarrollo')
+
+SIGNED_URL_EXPIRY_MINUTES = 10
 
 DEBUG = True
 
@@ -93,6 +100,7 @@ cloudinary.config(
     cloud_name=os.getenv('CLOUDINARY_CLOUD_NAME'),
     api_key=os.getenv('CLOUDINARY_API_KEY'),
     api_secret=os.getenv('CLOUDINARY_API_SECRET'),
+    secure = True
 )
 
 # JWT
