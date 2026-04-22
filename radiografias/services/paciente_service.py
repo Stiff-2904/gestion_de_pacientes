@@ -98,7 +98,7 @@ class PacienteService:
         public_id = match.group(1)
 
         now = timezone.now()
-        cutoff = now.replace(hour=23, minute=59, second=0, microsecond=0)
+        cutoff = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
         if now < cutoff:
             return {
