@@ -140,10 +140,27 @@ def eliminar_paciente(request, paciente_id):
     finally:
         db.close()
 
-@router.get("/pacientes/{id}/imagen-segura")
-def obtener_imagen_segura(request, id: int, user = get_current_user):
-    return paciente_service.obtener_imagen_segura(request.db, id, user.id)
-
+@extend_schema(
+    summary="Obtener imagen segura",
+    description="Genera URL firmada para imagen protegida o retorna URL pública si aún es válida",
+    responses={200: {"type": "object", "properties": {"url": {"type": "string"}, "requires_signature": {"type": "boolean"}}}}
+)
+@api_view(['GET'])
+def obtener_imagen_segura(request, paciente_id):
+    if not request.user.is_authenticated:
+        return Response({"error": "No autorizado"}, status=status.HTTP_401_UNAUTHORIZED)
+    
+    db = SessionLocal()
+    try:
+        user_id = str(request.user.id)
+        
+        resultado = paciente_service.obtener_imagen_segura(db, paciente_id, user_id)
+        return Response(resultado)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    finally:
+        db.close()
+        
 urlpatterns = [
     path('pacientes/', listar_pacientes),
     path('pacientes/crear/', crear_paciente),
@@ -151,4 +168,5 @@ urlpatterns = [
     path('pacientes/<int:paciente_id>/actualizar/', actualizar_paciente),
     path('pacientes/<int:paciente_id>/imagen/', subir_imagen),
     path('pacientes/<int:paciente_id>/eliminar/', eliminar_paciente),
+    path('pacientes/<int:paciente_id>/imagen-segura/', obtener_imagen_segura),
 ]
