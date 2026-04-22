@@ -2,7 +2,7 @@ name: CI/CD Pipeline - Gestion de Pacientes
 
 on:
   push:
-    branches: [ main, master, pipeline-deploy_1.2 ]
+    branches: [ '**' ]
   pull_request:
     branches: [ main, master ]
 
