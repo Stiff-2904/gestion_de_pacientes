@@ -1,4 +1,3 @@
-# radiografias/services/paciente_service.py
 from sqlalchemy.orm import Session
 from radiografias.repositories.paciente_repository import paciente_repository
 from radiografias.schemas.paciente import PacienteCreate, PacienteUpdate
@@ -10,6 +9,7 @@ from cloudinary.utils import cloudinary_url
 import jwt
 from datetime import timedelta
 import cloudinary.uploader
+import re
 
 class PacienteService:
 
@@ -39,7 +39,6 @@ class PacienteService:
         return paciente
 
     def crear_paciente(self, db: Session, datos: PacienteCreate):
-        # Verificar que no exista ya ese número de identificación
         existente = paciente_repository.get_by_identificacion(
             db, datos.numero_identificacion
         )
@@ -51,8 +50,7 @@ class PacienteService:
 
     def actualizar_paciente(self, db: Session, paciente_id: int, datos: PacienteUpdate):
         paciente = self.obtener_paciente(db, paciente_id)
-
-        # Si viene nuevo número de identificación verificar que no exista
+        
         if datos.numero_identificacion:
             existente = paciente_repository.get_by_identificacion(
                 db, datos.numero_identificacion
@@ -67,17 +65,14 @@ class PacienteService:
     def subir_imagen(self, db: Session, paciente_id: int, archivo):
         paciente = self.obtener_paciente(db, paciente_id)
 
-        # Validar tipo de archivo
         tipos_permitidos = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp']
         if archivo.content_type not in tipos_permitidos:
             raise ValidationError("Solo se permiten imágenes JPG, PNG o WEBP")
 
-        # Validar tamaño (máximo 5MB)
         max_size = 5 * 1024 * 1024
         if archivo.size > max_size:
             raise ValidationError("La imagen no puede superar los 5MB")
 
-        # Subir a Cloudinary
         resultado = cloudinary.uploader.upload(
             archivo,
             folder="radiografias",
@@ -95,15 +90,22 @@ class PacienteService:
     def obtener_imagen_segura(self, db: Session, paciente_id: int, user_id: str):
         paciente = self.obtener_paciente(db, paciente_id)
         if not paciente.imagen_url:
-            raise ValidationError("El paciente no tiene radiografía asociada")
+            raise NotFound("El paciente no tiene radiografía asociada")
 
-        public_id = paciente.imagen_url.split("/upload/")[-1].split(".")[0]
+        match = re.search(r"/upload/(?:v\d+/)?([^?]+)", paciente.imagen_url)
+        if not match:
+            raise ValidationError("Formato de URL de imagen inválido")
+        public_id = match.group(1)
 
         now = timezone.now()
         cutoff = now.replace(hour=23, minute=59, second=0, microsecond=0)
 
         if now < cutoff:
-            return {"url": paciente.imagen_url, "requires_signature": False}
+            return {
+                "url": paciente.imagen_url,
+                "requires_signature": False,
+                "message": "Imagen accesible públicamente hasta las 23:59"
+            }
 
         expiry_mins = getattr(settings, "SIGNED_URL_EXPIRY_MINUTES", 10)
         expires_at = now + timedelta(minutes=expiry_mins)
@@ -120,7 +122,8 @@ class PacienteService:
         return {
             "url": f"{signed_url}&user_token={user_token}",
             "expires_at": expires_at.isoformat(),
-            "requires_signature": True
+            "requires_signature": True,
+            "message": "Imagen protegida. URL válida por tiempo limitado."
         }
 
 paciente_service = PacienteService()
