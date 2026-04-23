@@ -26,6 +26,20 @@ jobs:
 
     - name: Django System Check
       run: python manage.py check
+      env:
+        SECRET_KEY: test-secret-key
+        CLOUDINARY_CLOUD_NAME: temp
+        CLOUDINARY_API_KEY: temp
+        CLOUDINARY_API_SECRET: temp
+        GOOGLE_CLIENT_ID: temp
+        GOOGLE_CLIENT_SECRET: temp
 
     - name: Collect Static Files
       run: python manage.py collectstatic --noinput --clear || true
+      env:
+        SECRET_KEY: test-secret-key
+        CLOUDINARY_CLOUD_NAME: temp
+        CLOUDINARY_API_KEY: temp
+        CLOUDINARY_API_SECRET: temp
+        GOOGLE_CLIENT_ID: temp
+        GOOGLE_CLIENT_SECRET: temp

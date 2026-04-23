@@ -1,3 +1,4 @@
+# radiografias/services/auth_service.py
 import os
 from datetime import datetime, timedelta
 from jose import jwt
@@ -5,8 +6,7 @@ from sqlalchemy.orm import Session
 from google.oauth2 import id_token
 from google.auth.transport import requests
 from rest_framework.exceptions import AuthenticationFailed
-# Importamos el modelo que creamos y la base de datos
-from radiografias.models.usuario import Usuario
+from radiografias.repositories.auth_repository import AuthRepository
 
 class AuthService:
     def __init__(self):
@@ -25,20 +25,17 @@ class AuthService:
         email = user_info.get('email')
         nombre = user_info.get('name')
 
-        # Buscar si ya existe en la DB de SQLite
-        usuario = db.query(Usuario).filter(Usuario.email == email).first()
+        # Usar el repository correctamente
+        auth_repo = AuthRepository(db)
+        usuario = auth_repo.get_user_by_email(email)
 
-        # Si no existe, lo registramos (Persistencia requerida en el examen)
         if not usuario:
-            usuario = Usuario(email=email, nombre=nombre)
-            db.add(usuario)
-            db.commit()
-            db.refresh(usuario)
+            usuario = auth_repo.create_user(nombre=nombre, email=email)
+
         return usuario
 
     def crear_jwt(self, data: dict):
         to_encode = data.copy()
-        # El examen pide que el token expire (seguridad)
         expire = datetime.utcnow() + timedelta(minutes=60)
         to_encode.update({"exp": expire})
         return jwt.encode(to_encode, self.secret_key, algorithm=self.algorithm)
