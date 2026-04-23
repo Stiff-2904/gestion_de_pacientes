@@ -1,7 +1,7 @@
-# radiografias/routers/paciente_router.py
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.exceptions import NotFound, ValidationError
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 from radiografias.services.paciente_service import paciente_service
@@ -140,6 +140,31 @@ def eliminar_paciente(request, paciente_id):
     finally:
         db.close()
 
+@extend_schema(
+    summary="Obtener imagen segura",
+    description="Retorna URL pública antes de las 23:59. Después, genera URL firmada con token de usuario y expiración configurable.",
+    responses={200: {"type": "object", "properties": {"url": {"type": "string"}, "requires_signature": {"type": "boolean"}}}}
+)
+@api_view(['GET'])
+def obtener_imagen_segura(request, paciente_id):
+    # Usar el payload del JWT que puso el middleware
+    user_payload = getattr(request, 'user_payload', None)
+    if not user_payload:
+        return Response({"error": "Autenticación requerida"}, status=status.HTTP_401_UNAUTHORIZED)
+    db = SessionLocal()
+    try:
+        user_id = str(user_payload.get('id', 'unknown'))
+        resultado = paciente_service.obtener_imagen_segura(db, paciente_id, user_id)
+        return Response(resultado)
+    except NotFound as e:
+        return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+    except ValidationError as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    finally:
+        db.close()
+        
 urlpatterns = [
     path('pacientes/', listar_pacientes),
     path('pacientes/crear/', crear_paciente),
@@ -147,4 +172,5 @@ urlpatterns = [
     path('pacientes/<int:paciente_id>/actualizar/', actualizar_paciente),
     path('pacientes/<int:paciente_id>/imagen/', subir_imagen),
     path('pacientes/<int:paciente_id>/eliminar/', eliminar_paciente),
+    path('pacientes/<int:paciente_id>/imagen-segura/', obtener_imagen_segura),
 ]

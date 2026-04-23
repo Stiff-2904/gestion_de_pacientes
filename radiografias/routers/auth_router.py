@@ -1,4 +1,4 @@
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema
@@ -7,14 +7,17 @@ from radiografias.schemas.auth_schema import TokenResponse
 from radiografias.core.database import SessionLocal  # Importante para conectar con la DB
 from django.urls import path
 from radiografias.schemas.auth_schema import TokenResponse, LoginRequest # Importa el nuevo
+from rest_framework.permissions import AllowAny
 
 @extend_schema(
     summary="Login con Google",
     description="Recibe el token de Google, registra al usuario y devuelve un JWT",
-    request=LoginRequest, # <--- AGREGA ESTA LÍNEA
+    request=LoginRequest,
     responses={200: TokenResponse}
 )
 @api_view(['POST'])
+@permission_classes([AllowAny])
+@authentication_classes([])
 def login_google(request):
     # Abrimos la sesión de la base de datos (Estilo SQLAlchemy)
     db = SessionLocal()

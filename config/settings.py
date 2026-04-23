@@ -2,11 +2,18 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
+SIGNED_URL_EXPIRY_MINUTES = int(os.getenv("SIGNED_URL_EXPIRY_MINUTES", "10"))
+
+DAILY_CUTOFF_HOUR = 23
+DAILY_CUTOFF_MINUTE = 59
+
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'clave-temporal-desarrollo')
+
+SIGNED_URL_EXPIRY_MINUTES = 10
 
 DEBUG = True
 
@@ -36,6 +43,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'radiografias.core.middleware.JWTAuthMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -69,14 +77,12 @@ DATABASES = {
 # SQLAlchemy - nuestra DB principal
 DATABASE_URL = f"sqlite:///{BASE_DIR}/db.sqlite3"
 
-# REST Framework
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [],
     'DEFAULT_PERMISSION_CLASSES': [],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
-# Swagger
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API Placas Radiográficas',
     'DESCRIPTION': 'Sistema de gestión de placas radiográficas de pacientes',
@@ -93,10 +99,11 @@ cloudinary.config(
     cloud_name=os.getenv('CLOUDINARY_CLOUD_NAME'),
     api_key=os.getenv('CLOUDINARY_API_KEY'),
     api_secret=os.getenv('CLOUDINARY_API_SECRET'),
+    secure = True
 )
 
 # JWT
-JWT_SECRET = os.getenv('SECRET_KEY', 'clave-temporal-desarrollo')
+JWT_SECRET = os.getenv('JWT_SECRET', 'clave-temporal-desarrollo')
 JWT_ALGORITHM = 'HS256'
 JWT_EXPIRATION_HOURS = 24
 

@@ -1,5 +1,6 @@
 alembic==1.18.4
 annotated-types==0.7.0
+APScheduler==3.11.2
 asgiref==3.11.1
 attrs==26.1.0
 cachetools==5.5.2
@@ -32,6 +33,7 @@ pyasn1_modules==0.4.2
 pycparser==3.0
 pydantic==2.13.1
 pydantic_core==2.46.1
+PyJWT==2.12.1
 pyparsing==3.3.2
 python-dotenv==1.2.2
 python-jose==3.5.0
@@ -47,8 +49,6 @@ sqlparse==0.5.5
 typing-inspection==0.4.2
 typing_extensions==4.15.0
 tzdata==2026.1
+tzlocal==5.3.1
 uritemplate==4.2.0
 urllib3==2.6.3
-google-auth==2.38.0
-google-auth-oauthlib==1.2.1
-gunicorn==22.0.0
