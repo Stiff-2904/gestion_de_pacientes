@@ -147,12 +147,13 @@ def eliminar_paciente(request, paciente_id):
 )
 @api_view(['GET'])
 def obtener_imagen_segura(request, paciente_id):
-    if not request.user.is_authenticated:
+    # Usar el payload del JWT que puso el middleware
+    user_payload = getattr(request, 'user_payload', None)
+    if not user_payload:
         return Response({"error": "Autenticación requerida"}, status=status.HTTP_401_UNAUTHORIZED)
-    
     db = SessionLocal()
     try:
-        user_id = str(request.user.id)
+        user_id = str(user_payload.get('id', 'unknown'))
         resultado = paciente_service.obtener_imagen_segura(db, paciente_id, user_id)
         return Response(resultado)
     except NotFound as e:
